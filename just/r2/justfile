@@ -282,32 +282,81 @@ _av1-encode input c p w:
 	--video-params "--preset {{p}} --crf {{c}} --keyint 240 --scd 1 --tune 0" \
 	--verbose -w {{w}}
 
-# Step 2: stamp the source's real frame timings onto the encode (fixes VFR speed drift), then add source metadata
+# Step 2: stamp source frame timings onto the encode (fixes VFR drift), verify them exact; add source metadata
 [group('av1an')]
+[script('pwsh', '-NoProfile')]
 _av1-retime input tag p:
-	@pwsh -NoProfile -Command ' \
-		$src  = "{{input}}"; \
-		$dot = $src.LastIndexOf("."); $base = if ($dot -ge 0) { $src.Substring(0, $dot) } else { $src }; \
-		$tmp  = "${base}_p{{p}}_{{tag}}_av1.tmp.mp4"; \
-		$mkv  = "${base}_p{{p}}_{{tag}}_av1.tmp.mkv"; \
-		$tc   = "${base}_p{{p}}_{{tag}}_timecodes.txt"; \
-		$out  = "${base}_p{{p}}_{{tag}}_av1.mp4"; \
-		Write-Host " "; \
-		Write-Host "Reading frame timestamps from source..." -ForegroundColor Yellow; \
-		$pts = ffprobe -v error -select_streams v:0 -show_entries packet=pts_time -of csv=p=0 $src \
-			| Where-Object { $_ -match "[0-9]" } | ForEach-Object { [double]$_ } | Sort-Object; \
-		$frames = [int](ffprobe -v error -select_streams v:0 -count_packets -show_entries stream=nb_read_packets -of csv=p=0 $tmp); \
-		if ($pts.Count -ne $frames) { Write-Host "ABORT: frame mismatch. source=$($pts.Count) encode=$frames. Encode kept at $tmp" -ForegroundColor Red; exit 1 }; \
-		$t0 = $pts[0]; \
-		$lines = ,"# timestamp format v2" + ($pts | ForEach-Object { "{0:F6}" -f (($_ - $t0) * 1000) }); \
-		Set-Content -Path $tc -Value $lines -Encoding ascii; \
-		mkvmerge -o $mkv --timestamps "0:$tc" $tmp; \
-		if ($LASTEXITCODE -ne 0) { Write-Host "ABORT: mkvmerge failed. Encode kept at $tmp" -ForegroundColor Red; exit 1 }; \
-		ffmpeg -y -v error -i $mkv -i $src -map 0 -map_metadata 1 -movflags use_metadata_tags -c copy $out; \
-		if ($LASTEXITCODE -ne 0) { Write-Host "ABORT: final mux failed. Encode kept at $tmp" -ForegroundColor Red; exit 1 }; \
-		Remove-Item $tmp, $mkv, $tc; \
-		Write-Host "Timing corrected: $out" -ForegroundColor Green \
-	'
+	$src  = "{{input}}"
+	$dot = $src.LastIndexOf("."); $base = if ($dot -ge 0) { $src.Substring(0, $dot) } else { $src }
+	$tmp  = "${base}_p{{p}}_{{tag}}_av1.tmp.mp4"
+	$mkv  = "${base}_p{{p}}_{{tag}}_av1.tmp.mkv"
+	$tc   = "${base}_p{{p}}_{{tag}}_timecodes.txt"
+	$out  = "${base}_p{{p}}_{{tag}}_av1.mp4"
+	$inv  = [cultureinfo]::InvariantCulture
+	Write-Host " "
+	Write-Host "Reading frame timestamps from source..." -ForegroundColor Yellow
+	# integer pts in the stream's own time base: pts_time is printed rounded to the microsecond
+	$tb = (ffprobe -v error -select_streams v:0 -show_entries stream=time_base -of csv=p=0 $src) -split '/'
+	$num = [long]$tb[0]; $den = [long]$tb[1]
+	$pts = ffprobe -v error -select_streams v:0 -show_entries packet=pts -of csv=p=0 $src
+		| Where-Object { $_ -match "^-?[0-9]+$" } | ForEach-Object { [long]$_ } | Sort-Object
+	$frames = [int](ffprobe -v error -select_streams v:0 -count_packets -show_entries stream=nb_read_packets -of csv=p=0 $tmp)
+	if ($pts.Count -ne $frames) { Write-Host "ABORT: frame mismatch. source=$($pts.Count) encode=$frames. Encode kept at $tmp" -ForegroundColor Red; exit 1 }
+	$t0 = $pts[0]
+	$lines = ,"# timestamp format v2" + ($pts | ForEach-Object { ([decimal]($_ - $t0) * 1000 * $num / $den).ToString("F6", $inv) })
+	Set-Content -LiteralPath $tc -Value $lines -Encoding ascii
+	# 1 us Matroska ticks: the 1 ms default rounds two in three 60 fps frames by 0.33 ms
+	mkvmerge -o $mkv --timestamp-scale 1000 --timestamps "0:$tc" $tmp
+	if ($LASTEXITCODE -ne 0) { Write-Host "ABORT: mkvmerge failed. Encode kept at $tmp" -ForegroundColor Red; exit 1 }
+	# the MP4 track counts in the source's own ticks, so the microsecond timestamps round back onto the source's exactly
+	ffmpeg -y -v error -i $mkv -i $src -map 0 -map_metadata 1 -movflags use_metadata_tags -c copy -video_track_timescale $den $out
+	if ($LASTEXITCODE -ne 0) { Write-Host "ABORT: final mux failed. Encode kept at $tmp" -ForegroundColor Red; exit 1 }
+	Write-Host "Verifying output frame timestamps against source..." -ForegroundColor Yellow
+	{{r2}} _av1-timing $src $out
+	if (-not $?) { Write-Host "ABORT: timing check failed. Encode kept at $tmp; $out left for inspection" -ForegroundColor Red; exit 1 }
+	Remove-Item -LiteralPath $tmp, $mkv, $tc
+	Write-Host "Timing corrected: $out" -ForegroundColor Green
+
+# Whole-file timing: every encode frame's timestamp against its source frame's, 1:1	| fails at half a frame
+[group('av1an')]
+[script('pwsh', '-NoProfile')]
+_av1-timing src enc:
+	# Times run from each file's first frame, so a constant start offset is not counted as drift.
+	$inv = [cultureinfo]::InvariantCulture
+	# one row per check: label, coloured verdict word, plain text
+	function Write-Row($label, $state, $text) {
+		Write-Host ("{0,-10}" -f $label) -NoNewline
+		Write-Host ("{0,-6}" -f $state) -NoNewline -ForegroundColor $(switch ($state) { "OK" { "Green" } "FAIL" { "Red" } default { "Yellow" } })
+		Write-Host $text
+	}
+	function Get-Seconds($file) {
+		# integer pts in the stream's own time base, exact in decimal: pts_time is printed rounded to the microsecond
+		$tb = (ffprobe -v error -select_streams v:0 -show_entries stream=time_base -of csv=p=0 $file) -split '/'
+		$pts = @(ffprobe -v error -select_streams v:0 -show_entries packet=pts -of csv=p=0 $file
+			| Where-Object { $_ -match "^-?[0-9]+$" } | ForEach-Object { [long]$_ } | Sort-Object)
+		if ($pts.Count -eq 0) { return }
+		$p0 = $pts[0]; $pts | ForEach-Object { [decimal]($_ - $p0) * [long]$tb[0] / [long]$tb[1] }
+	}
+	$s = @(Get-Seconds "{{src}}"); $e = @(Get-Seconds "{{enc}}")
+	if ($s.Count -eq 0 -or $e.Count -eq 0) { Write-Row "Timing" "FAIL" "no frame timestamps read (source $($s.Count), encode $($e.Count))"; exit 1 }
+	if ($s.Count -ne $e.Count) { Write-Row "Timing" "FAIL" "frame counts differ: source $($s.Count), encode $($e.Count)"; exit 1 }
+	# deviations rounded to the nanosecond so unlike time bases don't report decimal residue as drift
+	$max = [decimal]0; $worst = 0; $gap = [decimal]::MaxValue
+	for ($i = 0; $i -lt $s.Count; $i++) {
+		$d = [math]::Round([math]::Abs($e[$i] - $s[$i]), 9)
+		if ($d -gt $max) { $max = $d; $worst = $i }
+		if ($i -gt 0) { $g = $s[$i] - $s[$i - 1]; if ($g -gt 0 -and $g -lt $gap) { $gap = $g } }
+	}
+	$ms = { param($x) ($x * 1000).ToString("0.00", $inv) }
+	$half = if ($gap -lt [decimal]::MaxValue) { $gap / 2 } else { [decimal]0.0005 }
+	# under half a frame every encode frame still sits on its own source frame: in sync, if not to the microsecond
+	if ($max -ge $half) {
+		$late = $e[$worst] - $s[$worst]
+		$scale = if ($gap -lt [decimal]::MaxValue) { " (a frame is $(& $ms $gap) ms)" } else { "" }
+		Write-Row "Timing" "FAIL" "out of sync: frame $worst is $(& $ms ([math]::Abs($late))) ms $(if ($late -gt 0) { 'late' } else { 'early' })$scale"
+		exit 1
+	}
+	Write-Row "Timing" "OK" "all $($s.Count) frames in sync ($(if ($max -eq 0) { 'exact' } else { "within $(& $ms $max) ms" }))"
 
 # Step 3: capture one comparison frame from source + output at the halfway point, saved next to the output
 [group('av1an')]

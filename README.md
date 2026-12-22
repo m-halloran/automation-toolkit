@@ -26,8 +26,10 @@ them, and log their transfers.
 
 **Fail closed.** The encode pipeline counts every frame in the source and the
 output. If they differ by one it aborts, keeps the intermediate for inspection,
-and produces nothing. The drive guards halt a sync rather than back up to a disk
-that isn't there.
+and produces nothing. A matching count doesn't prove the timing survived, so it
+then compares every frame's timestamp with its source frame's, and fails the run
+with both files kept if any is out by half a frame. The drive guards halt a sync
+rather than back up to a disk that isn't there.
 
 **Verify, then trust.** `--check-first` scans before a byte transfers;
 `--delete-after` means an interrupted run never leaves the destination worse than
@@ -160,7 +162,7 @@ configuration:
 
 Two things look like mistakes and aren't. `@-pwsh` in `drv` uses just's `-`
 prefix to ignore a non-zero exit, so stopping a cloud client that isn't running
-doesn't abort the backup. And `_av1-retime` embeds a whole PowerShell script as a
+doesn't abort the backup. And `_av1-frames` embeds a PowerShell script as a
 single-quoted, backslash-continued block: the single quotes stop bash touching
 the `$` variables, which is what makes the double parse survivable.
 
