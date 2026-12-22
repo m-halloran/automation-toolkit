@@ -20,6 +20,7 @@ them, and log their transfers.
 | AV1 archival | [`just/r2/justfile`](just/r2/justfile) (`av1`, `av1-q`, `av1-r`, `check-vfr`, `ffav1`) | Chunked AV1 encoding with frame-exact timing correction for variable-framerate sources. |
 | Encoder measurement | [`pwsh/Measure-Av1Crf.ps1`](pwsh/Measure-Av1Crf.ps1) | Sample-encodes clips to find the CRF that hits a VMAF target, and measures throughput to project encode time. |
 | Drift reconciliation | [`python/sync_drift.py`](python/sync_drift.py) | Realigns a destination's layout by renaming in place rather than re-copying. Journalled, with `--undo`. |
+| Integrity scan | [`pwsh/Start-B3Scrub.ps1`](pwsh/Start-B3Scrub.ps1) (`b3-scrub`) | Reads every file under a folder and records its checksum, so later damage can be found with `b3sum -c`. |
 | Reporting | [`pwsh/Get-SystemSpecs.ps1`](pwsh/Get-SystemSpecs.ps1), [`pwsh/Get-Index.ps1`](pwsh/Get-Index.ps1), [`python/media_info.py`](python/media_info.py) | Hardware and live per-disk I/O, numbered directory snapshots, codec and bitrate reporting. |
 
 ## Design principles
@@ -113,6 +114,7 @@ Grouped by what needs them.
 | Backup | [rclone](https://rclone.org/) |
 | Video | [av1an](https://github.com/rust-av/Av1an) · [SVT-AV1](https://gitlab.com/AOMediaCodec/SVT-AV1) · [ffmpeg/ffprobe](https://ffmpeg.org/) · [mkvmerge](https://mkvtoolnix.download/) |
 | Images | [cjxl](https://github.com/libjxl/libjxl) · [avifenc](https://github.com/AOMediaCodec/libavif) · [ImageMagick](https://imagemagick.org/) |
+| Integrity | [b3sum](https://github.com/BLAKE3-team/BLAKE3) |
 | Utilities | [Python 3.12](https://www.python.org/) |
 
 PowerShell sits in the first row because backup, video and reporting recipes all

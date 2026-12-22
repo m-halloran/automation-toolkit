@@ -500,6 +500,23 @@ index dir:
     @pwsh -NoProfile -File "D:\code\pwsh\Get-Index.ps1" "{{dir}}"
     @echo -e '{{yellow}}Index created and logged at D:/code/var/logs/r2-index{{reset}}'
 
+# Hash every file under a path with b3sum into a manifest	| <path> [outfile], never overwrites one
+[group('scripts')]
+[script('pwsh', '-NoProfile')]
+[no-cd]
+b3-scrub path outfile='':
+	$path = "{{ join(invocation_directory_native(), path) }}"
+	$out = "{{outfile}}"
+	if (-not $out) {
+		$stashDir = "D:\code\var\stash\r2-b3-scrub"
+		New-Item -ItemType Directory -Force -Path $stashDir | Out-Null
+		$safe = ($path -replace '[:\\]', '_').Trim('_')
+		$out = Join-Path $stashDir "$safe.b3.manifest"
+	}
+	& "D:\code\pwsh\Start-B3Scrub.ps1" -Path $path -OutFile $out
+	# a script file exits 0 whatever it called did, which would report a failed hash as a clean pass
+	exit $LASTEXITCODE
+
 # Moves all files in a directory by file extension | No quotes in paths | UI
 [group('scripts')]
 py-move:
