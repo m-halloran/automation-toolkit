@@ -20,6 +20,7 @@ them, and log their transfers.
 | AV1 archival | [`just/r2/justfile`](just/r2/justfile) (`av1`, `av1-q`, `av1-r`, `check-vfr`, `ffav1`) | Chunked AV1 encoding with frame-exact timing correction for variable-framerate sources. |
 | Encoder measurement | [`pwsh/Measure-Av1Crf.ps1`](pwsh/Measure-Av1Crf.ps1) | Sample-encodes clips to find the CRF that hits a VMAF target, and measures throughput to project encode time. |
 | Drift reconciliation | [`python/sync_drift.py`](python/sync_drift.py) | Realigns a destination's layout by renaming in place rather than re-copying. Journalled, with `--undo`. |
+| File sorting | [`python/file_sorter/`](python/file_sorter) | Renames and files things by rules in a config file. Shows the whole plan first, skips name clashes rather than guess, and can undo a run. |
 | Integrity scan | [`pwsh/Start-B3Scrub.ps1`](pwsh/Start-B3Scrub.ps1) (`b3-scrub`) | Reads every file under a folder and records its checksum, so later damage can be found with `b3sum -c`. |
 | Reporting | [`pwsh/Get-SystemSpecs.ps1`](pwsh/Get-SystemSpecs.ps1), [`pwsh/Get-Index.ps1`](pwsh/Get-Index.ps1), [`python/media_info.py`](python/media_info.py) | Hardware and live per-disk I/O, numbered directory snapshots, codec and bitrate reporting. |
 
@@ -62,7 +63,7 @@ inside recipes line up with the directories here.
 | `just/r2/` | The command layer. `justfile` defines every recipe. |
 | `config/rclone/filters/` | Filter files the backup recipes read. Placeholders: they show the structure, not my live rules. No remotes or credentials. |
 | `pwsh/` | PowerShell utilities called by recipes, plus standalone tools. |
-| `python/` | Python utilities called by recipes. |
+| `python/` | Python utilities called by recipes, plus standalone tools. |
 | `examples/` | An illustrative log showing the format a run leaves behind. |
 
 ## Command layer: `just`

@@ -6,6 +6,9 @@
 # PowerShell is checked out CRLF: some hosts still mis-handle LF-only .ps1.
 *.ps1 text eol=crlf
 
+# Batch files are checked out CRLF: cmd can misread LF-only ones.
+*.bat text eol=crlf
+
 # Rule files are consumed by rclone on Windows; keep them stable and LF.
 *.txt text eol=lf
 justfile text eol=lf

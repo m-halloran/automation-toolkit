@@ -517,11 +517,6 @@ b3-scrub path outfile='':
 	# a script file exits 0 whatever it called did, which would report a failed hash as a clean pass
 	exit $LASTEXITCODE
 
-# Moves all files in a directory by file extension | No quotes in paths | UI
-[group('scripts')]
-py-move:
-	python "D:/code/python/collect_files.py"
-
 # Prints file characteristics
 [group('help:info')]
 info input:

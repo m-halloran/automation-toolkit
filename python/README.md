@@ -4,7 +4,7 @@
 | --- | --- | --- |
 | `sync_drift.py` | `r2 drift` | Reconciles a destination against its source. When files are reorganised at the source, a naive `sync` deletes and re-copies them: hours of transfer to achieve a rename. This walks both trees, matches by size and modification window (optionally by hash), and moves files within the destination instead, so the mirror ends up correct having transferred nothing. Journalled, with `--undo`. |
 | `media_info.py` | `r2 media-info` | Reports codec, resolution, framerate and bitrate for media under a directory. |
-| `collect_files.py` | `r2 py-move` | Collects files matching given extensions into a flat destination, auto-renaming on collision. Interactive input tolerates pasted quotes and missing dots. |
+| `file_sorter/file_sorter.py` | a `.bat` launcher copied from `file_sorter/template.bat` | Renames files and sorts them into subfolders by rules in a TOML config, which can sit inside the launcher itself. The whole plan is built, checked for clashes and shown before anything moves, and the default answer is no. Each run is journalled, and `undo.bat` reverses the last one. |
 
 ## `sync_drift.py`
 
