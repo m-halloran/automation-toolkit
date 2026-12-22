@@ -1,11 +1,11 @@
 # automation-toolkit
 
-Windows 11 workstation automation. A [`just`](https://github.com/casey/just)
-command layer drives backup, video encoding and system reporting across a
-multi-drive workstation, delegating to PowerShell and Python where each fits.
+Automation for my own Windows 11 PC. A [`just`](https://github.com/casey/just)
+command layer drives backup, video encoding and system reporting across several
+drives, delegating to PowerShell and Python where each fits.
 
 Self-taught from no prior programming experience (Aug 2025 – present). A
-selection of the tooling I run daily, not a framework or a template.
+selection of my tooling, not a framework or a template.
 
 The recurring theme is **data integrity**. Workflows verify before they trust,
 fail closed on a mismatch, keep a copy of settings and code before overwriting
@@ -51,13 +51,13 @@ explicit `y/N`. The default is no.
 
 ## Repository layout
 
-Mirrors `D:\code` on the host, so the absolute paths inside recipes line up with
-the directories here.
+The tree sat at `D:\code` when it was first published, so the absolute paths
+inside recipes line up with the directories here.
 
 | Path | Contents |
 | --- | --- |
 | `just/r2/` | The command layer. `justfile` defines every recipe. |
-| `config/rclone/filters/` | Filter rules consumed by the backup recipes. Strictly no configuration, remotes or credentials. |
+| `config/rclone/filters/` | Filter files the backup recipes read. Placeholders: they show the structure, not my live rules. No remotes or credentials. |
 | `pwsh/` | PowerShell utilities called by recipes, plus standalone tools. |
 | `python/` | Python utilities called by recipes. |
 | `examples/` | An illustrative log showing the format a run leaves behind. |
@@ -91,6 +91,8 @@ wrong and an allowlist's trailing `- **` silently swallows every later file.
 Read it before editing a filter.
 
 ## Storage layout
+
+The drive layout in August 2026, which the backup recipes are written for.
 
 | Letter | Type | Role |
 | --- | --- | --- |
@@ -162,8 +164,8 @@ doesn't abort the backup. And `_av1-retime` embeds a whole PowerShell script as 
 single-quoted, backslash-continued block: the single quotes stop bash touching
 the `$` variables, which is what makes the double parse survivable.
 
-No credentials, tokens or keys are included. `config/rclone/` holds filter rules
-only; remotes and secrets live in rclone's own config directory and are excluded
+No credentials, tokens or keys are included. `config/rclone/` holds placeholder
+filter rules only; remotes and secrets live in rclone's own config directory and are excluded
 by `.gitignore`.
 
 ## Verification

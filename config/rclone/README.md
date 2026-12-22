@@ -4,6 +4,9 @@ Every backup recipe composes its exclusions from the files in `filters/`. Get
 this wrong and a sync silently stops protecting something, so the reasoning sits
 here rather than in each file.
 
+The files published here are placeholders. They show how the layers fit together,
+not the rules I run.
+
 ## Composition
 
 | Variable | Layers, in order |
