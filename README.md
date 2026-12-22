@@ -8,14 +8,14 @@ Self-taught from no prior programming experience (Aug 2025 – present). A
 selection of the tooling I run daily, not a framework or a template.
 
 The recurring theme is **data integrity**. Workflows verify before they trust,
-fail closed on a mismatch, version everything they overwrite, and log everything
-they do.
+fail closed on a mismatch, keep a copy of settings and code before overwriting
+them, and log their transfers.
 
 ## What's here
 
 | Capability | Where | What it does |
 | --- | --- | --- |
-| Backup web | [`just/r2/justfile`](just/r2/justfile) (`sync`, `sf`, `sg`, `drv`) | Rename-aware mirroring of three volumes to two rotating cold-storage disks and a cloud mount, behind mount-presence guards. |
+| Backup web | [`just/r2/justfile`](just/r2/justfile) (`sync`, `sf`, `sg`, `drv`) | Mirrors three volumes to two rotating cold-storage disks and a cloud mount, behind mount-presence guards. The `C:/` legs and most cloud legs track renames instead of re-copying. |
 | Exclusion rules | [`config/rclone/filters/`](config/rclone/filters) | The layered filter architecture every backup job depends on. |
 | AV1 archival | [`just/r2/justfile`](just/r2/justfile) (`av1`, `av1-q`, `av1-r`, `check-vfr`, `ffav1`) | Chunked AV1 encoding with frame-exact timing correction for variable-framerate sources. |
 | Encoder measurement | [`pwsh/Measure-Av1Crf.ps1`](pwsh/Measure-Av1Crf.ps1) | Sample-encodes clips to find the CRF that hits a VMAF target, and measures throughput to project encode time. |
@@ -29,17 +29,20 @@ output. If they differ by one it aborts, keeps the intermediate for inspection,
 and produces nothing. The drive guards halt a sync rather than back up to a disk
 that isn't there.
 
-**Verify, then trust.** The `C:/` legs compare rename-tracked hashes, not
-timestamps. `--check-first` scans before a byte transfers; `--delete-after` means
-an interrupted run never leaves the destination worse than it started.
+**Verify, then trust.** `--check-first` scans before a byte transfers;
+`--delete-after` means an interrupted run never leaves the destination worse than
+it started. The `C:/` legs track renames by size and modification time, not by
+hash, so a moved file is renamed at the destination without being read.
 
-**Version everything destructive.** Cloud syncs pass `--backup-dir`, so anything
-overwritten or deleted moves into a dated archive. The justfile is snapshotted by
+**Keep what the cloud sync replaces.** The settings, code and text-file syncs pass
+`--backup-dir`, so a file they overwrite or delete moves to an archive folder
+first. That folder holds the last replaced copy of each file, not a history, and
+the completed video projects sync without it. The justfile is snapshotted by
 content hash: a timestamped copy is written only when its SHA-256 differs from
 the last, so no change is lost and an unchanged file costs nothing.
 
-**Log everything.** Transfers write to a rotating structured log (100 MB × 15
-files) under `D:/code/var/logs/`, so any past run can be audited.
+**Log transfers.** They write to a rotating structured log (100 MB × 15
+files) under `D:/code/var/logs/`, so a recent run can be audited.
 [`examples/sample-run.log`](examples/sample-run.log) shows the shape of it.
 
 **Ask before deleting.** `proxy` scans for orphaned proxy files, cross-references
@@ -108,7 +111,8 @@ Grouped by what needs them.
 | Images | [cjxl](https://github.com/libjxl/libjxl) · [avifenc](https://github.com/AOMediaCodec/libavif) · [ImageMagick](https://imagemagick.org/) |
 | Utilities | [Python 3.12](https://www.python.org/) |
 
-PowerShell sits in the first row because every capability shells out to it.
+PowerShell sits in the first row because backup, video and reporting recipes all
+call it.
 
 ## Usage
 
