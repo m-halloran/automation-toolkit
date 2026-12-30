@@ -11,7 +11,7 @@ Checks:            131082 / 131082, 100%, Listed 534486
 Elapsed time:        11.7s
 
 # --- real run: --check-first scans, --delete-after removes only once copying --
-# --- has succeeded, so an interrupted run never leaves the destination worse --
+# --- has finished, so a run interrupted while copying has deleted nothing -----
 2026/08/05 21:31:55 INFO  : code/just/r2/justfile: Copied (replaced existing)
 2026/08/05 21:31:55 INFO  : media/archive/2026-07/session_04.mkv: Copied (new)
 2026/08/05 21:33:10 INFO  : media/working/scratch/render_0142.tmp: Deleted

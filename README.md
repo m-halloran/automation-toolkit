@@ -34,9 +34,11 @@ with both files kept if any is out by half a frame. The drive guards halt a sync
 rather than back up to a disk that isn't there.
 
 **Verify, then trust.** `--check-first` scans before a byte transfers;
-`--delete-after` means an interrupted run never leaves the destination worse than
-it started. The `C:/` legs track renames by size and modification time, not by
-hash, so a moved file is renamed at the destination without being read.
+`--delete-after` holds every deletion until copying has finished, so a run
+interrupted partway through copying has deleted nothing. It may already have
+replaced changed files. The `C:/` legs track renames by size and modification
+time, not by hash, so a moved file is renamed at the destination without being
+read.
 
 **Keep what the cloud sync replaces.** The settings, code and text-file syncs pass
 `--backup-dir`, so a file they overwrite or delete moves to an archive folder
