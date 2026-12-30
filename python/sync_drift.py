@@ -986,8 +986,7 @@ def build_parser():
             "tree(s).\n"
             "Files are identified by size and modification time; content is "
             "only\nread when an identity is ambiguous. Nothing is ever "
-            "deleted."),
-        epilog=__doc__[__doc__.index("Usage:"):])
+            "deleted."))
 
     # SRC before DEST, matching `rclone sync`. SRC is read-only; DEST is the
     # tree that gets rewritten.

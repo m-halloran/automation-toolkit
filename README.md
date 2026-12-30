@@ -77,8 +77,9 @@ set shell := ["D:/dev/git/bin/bash.exe", "-cu"]
 On Windows a bare `bash` resolves to the WSL launcher in `System32`, which would
 run every recipe inside a Linux VM where `D:/` does not exist. The absolute path
 guarantees the intended environment. `-cu` enables `nounset`, so an unset variable
-is an error rather than an empty string; `errexit` is not, so a failing command
-does not by itself abort a recipe.
+is an error rather than an empty string. `errexit` is not set, so inside a
+backslash-joined block a failing command does not stop the ones after it. `just`
+itself stops a recipe at the first line that exits non-zero.
 
 `_check-drives` takes `LETTER:Name` pairs, reports mount status, and halts the
 caller with `exit 1` unless confirmed, so a disconnected disk stops the run
