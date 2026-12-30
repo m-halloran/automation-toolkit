@@ -470,7 +470,7 @@ ico input:
 		echo -e "{{red}}Conversion failed for $var1{{reset}}" >&2 ; exit 1 ; \
 	fi
 
-# Losslessly convert all PNGs to JXL | -d 0 lossless, -e 9 max effort
+# Losslessly convert all JPGs to JXL, or [ext] if given | -d 0 lossless, -e 9 max effort
 [group('image')]
 jxl dir ext='jpg':
 	@tmp=$(mktemp) ; \
