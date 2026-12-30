@@ -15,7 +15,7 @@ them, and log their transfers.
 
 | Capability | Where | What it does |
 | --- | --- | --- |
-| Backup web | [`just/r2/justfile`](just/r2/justfile) (`sync`, `sf`, `sg`, `drv`) | Mirrors three volumes to two rotating cold-storage disks and a cloud mount, behind mount-presence guards. The `C:/` legs and most cloud legs track renames instead of re-copying. |
+| Backup web | [`just/r2/justfile`](just/r2/justfile) (`sync`, `sf`, `sg`, `drv`) | Mirrors three volumes to two rotating cold-storage disks and a cloud mount. `sync` checks that both disks are connected before it copies anything; it doesn't check the cloud mount. The `C:/` legs and most cloud legs track renames instead of re-copying. |
 | Exclusion rules | [`config/rclone/filters/`](config/rclone/filters) | The layered filter architecture every backup job depends on. |
 | AV1 archival | [`just/r2/justfile`](just/r2/justfile) (`av1`, `av1-q`, `av1-r`, `check-vfr`, `ffav1`) | Chunked AV1 encoding with frame-exact timing correction for variable-framerate sources. |
 | Encoder measurement | [`pwsh/Measure-Av1Crf.ps1`](pwsh/Measure-Av1Crf.ps1) | Sample-encodes clips to find the CRF that hits a VMAF target, and measures throughput to project encode time. |
